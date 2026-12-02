@@ -1,7 +1,7 @@
 # /// script
 # dependencies = ["cogapp==3.6.0"]
 # ///
-"""Regenerate the source-backed sections in this checkout's Markdown guides."""
+"""Regenerate source-backed sections in Markdown guides added to Git."""
 import argparse
 import html
 import os
@@ -28,7 +28,7 @@ def main():
     root = Path(__file__).resolve().parents[1]
     os.chdir(root)
     matches = subprocess.run(
-        ["git", "grep", "--untracked", "-lzF", "<!-- [[[cog", "--", "*.md"],
+        ["git", "grep", "-lzF", "<!-- [[[cog", "--", "*.md"],
         stdout=subprocess.PIPE,
     )
     if matches.returncode == 1:
