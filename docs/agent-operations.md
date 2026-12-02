@@ -106,6 +106,40 @@ remains a separate step after delivery.
   never rewritten. Error messages, which are free text, show this installation's
   directories as `<library>`, `<data>` or `<riff>`.
 
+## Operation routes
+
+`GET /api/capabilities` supplies these methods and routes through `agent_surface.operations`. Required fields below are top-level JSON body properties. The operation descriptions and examples that follow explain how to use them.
+
+<!-- [[[cog
+from capabilities import describe
+from source_docs import table
+
+operations = describe()["agent_surface"]["operations"]
+cog.outl(table(["Operation", "Method", "Route", "Required body fields"],
+               ([name, op["method"], op["path"], ", ".join(op.get("input_schema", {}).get("required", []))]
+                for name, op in sorted(operations.items()))))
+]]] -->
+| Operation | Method | Route | Required body fields |
+| --- | --- | --- | --- |
+| family.create | POST | /api/v1/operations/family.create | name, takes |
+| family.get | GET | /api/v1/families/{family_id} |  |
+| family.list | GET | /api/v1/families |  |
+| family.rename | POST | /api/v1/operations/family.rename | family_id, name |
+| get | GET | /api/v1/operations/{operation_id} |  |
+| inputs.compare | POST | /api/v1/operations/inputs.compare | subjects |
+| list | GET | /api/v1/operations |  |
+| operation.cancel | POST | /api/v1/operations/operation.cancel | operation_id |
+| operation.resume | POST | /api/v1/operations/operation.resume | operation_id |
+| recipe.validate | POST | /api/v1/operations/recipe.validate | recipe |
+| references.resolve | POST | /api/v1/operations/references.resolve |  |
+| study.create | POST | /api/v1/operations/study.create | recipe |
+| take.develop | POST | /api/v1/operations/take.develop | source |
+| take.replay | POST | /api/v1/operations/take.replay | source, replay |
+| take.select | POST | /api/v1/operations/take.select | take |
+<!-- [[[end]]] -->
+
+Refresh from the repository root with `uv run --no-project docs/source_docs.py`. Add `--check` to inspect the difference. CI discovers [Cog blocks](https://cog.readthedocs.io/en/latest/) in Markdown and attaches an applicable patch when source changes affect a guide.
+
 ## Operations
 
 | Name | Effect |
