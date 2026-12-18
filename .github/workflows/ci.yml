@@ -118,6 +118,7 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
+      - run: python -m unittest discover -s tests -p test_walzer.py -v
       - name: Verify provisioned browser dependencies
         run: |
           set -euo pipefail

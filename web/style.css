@@ -1757,6 +1757,29 @@ dialog textarea {
   line-height: 1.7;
   color: var(--quiet);
 }
+#walzer-mix select { width: 100%; }
+.walzer-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+.walzer-controls label:first-child { grid-column: 1 / -1; }
+.walzer-controls input { width: 100%; }
+.walzer-passes, .walzer-voice:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.walzer-voice { margin: 10px 0; }
+.walzer-voice select { width: auto; }
+#walzer-source {
+  font-family: ui-monospace, monospace;
+  max-height: 36vh;
+  overflow-y: auto;
+  color: inherit;
+}
 .recipe-disclosure pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;

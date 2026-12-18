@@ -86,6 +86,36 @@ its notes and timings are not a promise of exact audio reproduction. Instrumenta
 requests can still produce vocal textures. [Model capabilities](docs/capabilities.md)
 describes the controls and current runtime boundaries.
 
+## Write a part, hear it alone or mix it into a recording
+
+Use **Open composition** to write or import ABC, or open the score of a YuE2
+take. Select the voices to play, choose an instrument and press **Render selected
+voices**. Riff saves an independent [Walzer](https://github.com/DominikScholz/walzer)
+recording with its written score. You can keep working on the notation, render
+a different voice, or use the score to guide a new YuE2 performance.
+
+Open **Recording notes → Layer recordings** on either take. Choose the other
+recording, set the entrance in seconds and move the balance while you listen.
+**Save new mix** writes one stereo WAV with both performances. Open **Origin &
+variations** to return to either source. You can layer another part over the mix.
+
+For a programmable composition, use Node.js 22.12 or newer and run this in a
+source checkout. FFmpeg is needed for mixing. The score renderer runs offline
+using the built-in synthesizers.
+
+```sh
+npm ci --omit=dev
+python3 walzer_take.py examples/river.music.js --intensity 0.2 0.5 1
+```
+
+The three passes bring in the bass and then the upper voice. In **Recording
+notes → Walzer composition**, play any pass and download the exact program.
+Edit it and supply `--parent` with the original take ID to keep the versions
+together. Add `--over` with a backing take ID, `--offset 0.3 --balance 0.47`
+to save both the new part and a mixed take in one command. Run trusted local
+programs only. The Studio API accepts notation and recording references.
+[Agent and Studio operations](docs/agent-operations.md#walzer-parts-and-mixes)
+
 ## Connections and storage
 
 Open **Review settings** to save an OpenRouter key and select a model. Keys use

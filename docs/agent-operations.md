@@ -136,6 +136,8 @@ cog.outl(table(["Operation", "Method", "Route", "Required body fields"],
 | take.develop | POST | /api/v1/operations/take.develop | source |
 | take.replay | POST | /api/v1/operations/take.replay | source, replay |
 | take.select | POST | /api/v1/operations/take.select | take |
+| walzer.mix | POST | /api/v1/operations/walzer.mix | base, layer |
+| walzer.render | POST | /api/v1/operations/walzer.render | abc |
 <!-- [[[end]]] -->
 
 Refresh from the repository root with `uv run --no-project docs/source_docs.py`. Add `--check` to inspect the difference. CI discovers [Cog blocks](https://cog.readthedocs.io/en/latest/) in Markdown and attaches an applicable patch when source changes affect a guide.
@@ -164,6 +166,38 @@ The Studio's `POST /api/generations` and `POST /api/plans` run the same
 implementation, so a take queued from the form has the same operation record as
 one queued by an agent. Their responses keep their shape and add `operation_id`,
 `family_id` and `replayed`.
+
+## Walzer parts and mixes
+
+The Studio uses two synchronous operations from the same catalog an agent
+can read at `/api/capabilities`. Each successful POST returns 201 with the new
+library track ID. Both operations create a new recording on every submission.
+Use `GET /api/tracks/{id}/audio` to listen and `GET /api/tracks/{id}` for
+the saved recipe. The local library holds the inputs and the output together.
+
+`POST /api/v1/operations/walzer.render` plays selected voices from an ABC
+score through the local Walzer synthesizer. The positions in `voices` start
+at zero, in ABCJS playback order. Omit the field for the full arrangement.
+The returned `frames`, `rate` and `pcm_sha256` describe the rendered PCM.
+
+```json
+{"title":"First passage","abc":"X:1\nM:4/4\nL:1/4\nQ:1/4=120\nK:C\nCDEF|[CEG]4|","voices":[0],"sound":"pluck"}
+```
+
+`POST /api/v1/operations/walzer.mix` combines a Walzer part and any other
+library recording. Use the rendered part's ID for `layer` and the backing
+recording's ID for `base`.
+
+```json
+{"base":"<backing track ID>","layer":"<Walzer track ID>","balance":0.35,"offset":0.3}
+```
+
+Riff resamples both sources to 48 kHz. A balance of 0.35 uses 65% of the
+backing signal and 35% of the part. At 0.3 seconds the part starts at frame
+14,400. The file runs to the later end time. The returned `offset` reflects
+the actual entrance after sample rounding. Riff keeps links to the base and
+layer so the mix can be remade with different settings. The mix is a stereo
+16-bit WAV. It can itself be the base of a further mix.
 
 ## Deriving takes
 

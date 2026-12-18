@@ -547,6 +547,12 @@ class Handler(BaseHTTPRequestHandler):
             self.json_response(200, operations.validate(self.recipe_input(payload)))
         elif name == "references.resolve":
             self.json_response(200, operations.references(payload))
+        elif name == "walzer.render":
+            from walzer_take import render_score
+            self.json_response(201, render_score(self.server.store, payload))
+        elif name == "walzer.mix":
+            from walzer_take import mix
+            self.json_response(201, mix(self.server.store, payload))
         elif name == "inputs.compare":
             self.json_response(200, operations.compare(payload.get("subjects")))
         elif name == "study.create":
