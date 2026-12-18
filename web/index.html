@@ -1069,6 +1069,28 @@
           </button>
         </div>
       </form>
+      <details id="detail-walzer" class="recipe-disclosure" hidden>
+        <summary>Walzer composition</summary>
+        <p id="walzer-layers"></p>
+        <div id="walzer-passes" class="walzer-passes"></div>
+        <pre id="walzer-source"></pre>
+        <button type="button" class="text-button" id="download-program">
+          <span data-icon="download"></span><span id="download-format">Download .music.js</span>
+        </button>
+      </details>
+      <details id="walzer-mix" class="recipe-disclosure" hidden>
+        <summary>Layer recordings</summary>
+        <div class="walzer-controls">
+          <label><span id="walzer-choice-label">Recording</span><select id="walzer-choice"></select></label>
+          <label>Part starts at (s)<input id="walzer-offset" type="number" min="0" step="0.01" value="0"></label>
+          <label>Walzer <output id="walzer-percent" for="walzer-balance">35%</output>
+            <input type="range" id="walzer-balance" min="1" max="99" value="35"></label>
+        </div>
+        <div class="walzer-passes">
+          <button type="button" id="walzer-listen" class="secondary-button">Preview mix</button>
+          <button type="button" id="walzer-save" class="secondary-button solid">Save new mix</button>
+        </div>
+      </details>
       <details id="detail-lineage" class="recipe-disclosure"><summary>Origin &amp; variations</summary><div id="lineage-content" aria-live="polite"></div></details>
       <section id="detail-acoustic" class="detail-acoustic" hidden aria-label="Saved synthesis">
         <h3>Saved synthesis</h3>
@@ -1278,6 +1300,16 @@
       <div id="score-overview" class="score-overview" hidden><div class="score-overview-heading"><p id="score-dimensions"></p><button type="button" class="text-button" id="score-fit-duration">Use score duration</button></div><div id="score-voices" class="score-voices" role="group" aria-label="Voices in the tone preview"></div><p class="control-hint">Toggle a voice to hear its part in the tone preview. Written timing guides the generated performance.</p></div>
       <div class="score-paper"><p id="score-empty">Compose a score from your current sound and lyrics, import one, or start a sketch.</p><div id="score-notation" aria-label="Musical score"></div></div>
       <div class="score-transport"><button type="button" class="secondary-button" id="audition-score" disabled>Play score</button><button type="button" class="text-button" id="stop-score" disabled>Stop</button><span class="control-hint">Simple tone preview</span><div class="transpose-controls"><button type="button" class="text-button" id="transpose-down" aria-label="Transpose down a semitone">− semitone</button><button type="button" class="text-button" id="transpose-up" aria-label="Transpose up a semitone">+ semitone</button></div></div>
+      <div class="walzer-voice" id="walzer-render" hidden>
+        <label for="walzer-sound">Walzer</label>
+        <select id="walzer-sound">
+          <option value="keys">Keys</option><option value="pluck">Pluck</option>
+          <option value="bass">Bass</option><option value="sine">Sine</option>
+          <option value="triangle">Triangle</option><option value="square">Square</option>
+          <option value="saw">Saw</option>
+        </select>
+        <button type="button" class="secondary-button" id="walzer-make">Render selected voices</button>
+      </div>
       <div id="note-editor" class="note-editor" hidden><label for="note-token" id="score-note-description">Selected note</label><input id="note-token" type="text" spellcheck="false" /><button type="button" class="secondary-button" id="apply-note">Apply note edit</button></div>
       <details class="score-source-details"><summary>Edit ABC notation</summary><p class="control-hint">Click a note in the score to select its notation. D2 is a D held for two units; [DFA] is a chord.</p><label for="score-source" class="sr-only">ABC composition</label><textarea id="score-source" spellcheck="false" rows="10"></textarea></details>
       <p id="score-warning" class="control-hint score-warning" role="status"></p>

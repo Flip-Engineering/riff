@@ -16,6 +16,7 @@
     "playwright": "1.58.2"
   },
   "dependencies": {
-    "abcjs": "6.7.0"
+    "abcjs": "6.7.0",
+    "walzerjs": "0.2.0"
   }
 }

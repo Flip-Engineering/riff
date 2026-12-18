@@ -11,6 +11,9 @@ retain their own licenses.
   The installer fetches its pinned source and dependencies, retaining their license
   files. Patches in this repository identify changes for Riff and retain the Apache 2.0
   terms; the full license is included in `patches/LICENSE`.
+- **[walzerjs 0.2.0](https://github.com/DominikScholz/walzer)**, Dominik
+  Scholz: MIT. Optional npm dependency for the composition engine and its
+  WebAssembly synthesizer. The package includes its license.
 - **abcjs 6.7.0**, Paul Rosen and contributors: MIT. The unmodified browser bundle
   and its license are in `web/vendor/`.
 - **Qwen3-0.6B-MLX-4bit**, optional writer: Apache 2.0. The pinned model and its

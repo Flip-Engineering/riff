@@ -882,6 +882,146 @@ document.addEventListener("click", async (event) => {
   if (detail) await openDetails(detail.dataset.detail);
 });
 
+// Preview on a single audio clock. Saving always starts from the two original
+// recordings on disk, independent of browser sample rate and playback volume.
+let mixPreview;
+function stopMix() {
+  if (!mixPreview) return;
+  mixPreview.request.abort();
+  mixPreview.context.close();
+  mixPreview = null;
+  $("#walzer-listen").textContent = "Preview mix";
+}
+
+function mixSettings() {
+  const choice = $("#walzer-choice").value;
+  const program = detailTrack.recipe.walzer;
+  return {
+    base: program ? choice : detailTrack.id,
+    layer: program ? detailTrack.id : choice,
+    balance: $("#walzer-balance").valueAsNumber / 100,
+    offset: $("#walzer-offset").valueAsNumber,
+  };
+}
+
+function setBalance() {
+  const ratio = $("#walzer-balance").valueAsNumber;
+  $("#walzer-percent").value = ratio + "%";
+  if (!mixPreview) return;
+  const { gains, context } = mixPreview;
+  [1 - ratio / 100, ratio / 100].forEach((level, i) =>
+    gains[i].gain.setTargetAtTime(level * audio.volume, context.currentTime, 0.01));
+}
+
+function setupWalzer(track, program) {
+  stopMix();
+  const passes = $("#walzer-passes");
+  passes.replaceChildren();
+  $("#download-format").textContent = program?.format === "abc" ? "Download .abc" : "Download .music.js";
+  if (program?.levels.length > 1) {
+    program.levels.forEach((level, index) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "text-button";
+      button.textContent = "Play pass " + (index + 1) + " · " + Math.round(level * 100) + "%";
+      button.onclick = async () => {
+        stopMix();
+        await selectTrack(track.id);
+        if (selected?.id !== track.id) return;
+        audio.currentTime = index * program.passFrames / program.rate;
+        try { await audio.play(); }
+        catch (error) { errorMessage("#detail-error", error.message); }
+      };
+      passes.append(button);
+    });
+  }
+  const choices = state.tracks.filter(t => t.id !== track.id && !t.archived && (program || t.walzer));
+  if (program) choices.sort((a, b) => Number(a.walzer) - Number(b.walzer));
+  $("#walzer-mix").hidden = !choices.length;
+  $("#walzer-mix").open = false;
+  $("#walzer-choice-label").textContent = program ? "Layer over" : "Add Walzer part";
+  $("#walzer-choice").replaceChildren(...choices.map(t => new Option(t.title, t.id)));
+  $("#walzer-offset").value = 0;
+  $("#walzer-balance").value = 35;
+  setBalance();
+}
+
+function validMix() {
+  const data = mixSettings();
+  const original = state.tracks.find(t => t.id === data.base);
+  if (!original || !data.layer) throw new Error("Choose both recordings.");
+  if (!(data.offset >= 0 && data.offset < original.duration))
+    throw new Error("Start the Walzer part within the recording.");
+  return data;
+}
+
+$("#walzer-balance").addEventListener("input", setBalance);
+$("#walzer-offset").addEventListener("input", stopMix);
+$("#walzer-choice").addEventListener("change", stopMix);
+$("#track-dialog").addEventListener("close", stopMix);
+$("#walzer-mix").addEventListener("toggle", event => {
+  if (!event.target.open) stopMix();
+});
+$("#walzer-listen").addEventListener("click", async () => {
+  if (mixPreview) return stopMix();
+  errorMessage("#detail-error");
+  let preview;
+  try {
+    const { base, layer, offset } = validMix();
+    audio.pause();
+    const context = new AudioContext();
+    const gains = [context.createGain(), context.createGain()];
+    preview = mixPreview = { context, gains, request: new AbortController() };
+    $("#walzer-listen").textContent = "Stop preview";
+    await context.resume();
+    const buffers = await Promise.all([base, layer].map(async id => {
+      const response = await fetch("/api/tracks/" + id + "/audio", {signal: preview.request.signal});
+      if (!response.ok) throw new Error("Could not open a recording.");
+      return context.decodeAudioData(await response.arrayBuffer());
+    }));
+    if (preview !== mixPreview) return;
+    const start = context.currentTime + 0.05;
+    let active = buffers.length;
+    buffers.forEach((buffer, index) => {
+      const source = context.createBufferSource();
+      source.buffer = buffer;
+      source.connect(gains[index]).connect(context.destination);
+      source.onended = () => {
+        if (--active === 0 && preview === mixPreview) stopMix();
+      };
+      source.start(start + (index ? offset : 0));
+    });
+    setBalance();
+  } catch (error) {
+    if (preview !== mixPreview) return;
+    stopMix();
+    errorMessage("#detail-error", error.message);
+  }
+});
+
+$("#walzer-save").addEventListener("click", async event => {
+  const button = event.currentTarget;
+  const track = detailTrack;
+  const panel = $("#track-dialog");
+  button.disabled = true;
+  stopMix();
+  errorMessage("#detail-error");
+  try {
+    const take = await api("/api/v1/operations/walzer.mix", "POST", validMix());
+    await refresh();
+    if (panel.open && detailTrack === track) {
+      panel.close();
+      await selectTrack(take.id, true);
+    }
+    notify("Mix saved to your library.");
+  } catch (error) {
+    if (panel.open && detailTrack === track) errorMessage("#detail-error", error.message);
+    else notify(error.message);
+  } finally {
+    button.disabled = false;
+  }
+});
+
 async function openDetails(id) {
   try {
     detailTrack = await api(`/api/tracks/${id}`);
@@ -895,8 +1035,19 @@ async function openDetails(id) {
         : lyrics?.state === "instrumental"
           ? "Instrumental"
           : "Lyrics weren't retained for this recording";
-    $("#detail-settings").textContent =
-      `Seed ${detailTrack.recipe.seed} / ${detailTrack.recipe.steps} steps / ${detailTrack.recipe.cot === "off" ? "Direct" : detailTrack.recipe.cot === "melody" ? "Melody" : "Melody & chords"}`;
+    const program = detailTrack.recipe.walzer;
+    setupWalzer(detailTrack, program);
+    $("#detail-walzer").hidden = !program;
+    $("#detail-walzer").open = false;
+    $("#walzer-source").textContent = program?.source || "";
+    $("#walzer-layers").textContent = program
+      ? program.tracks.join(" · ") + " / Intensity " + program.levels.join(" → ")
+      : "";
+    $("#detail-settings").textContent = program
+      ? `Walzer ${program.version} / ${program.bpm} BPM / ${program.bars} bars / ${program.notes} notes`
+      : detailTrack.recipe.walzer_mix
+        ? `Walzer mix / ${Math.round(detailTrack.recipe.walzer_mix.balance * 100)}% at ${detailTrack.recipe.walzer_mix.offset} s`
+        : `Seed ${detailTrack.recipe.seed} / ${detailTrack.recipe.steps} steps / ${detailTrack.recipe.cot === "off" ? "Direct" : detailTrack.recipe.cot === "melody" ? "Melody" : "Melody & chords"}`;
     for (const adapter of detailTrack.recipe.lora_provenance || []) {
       $("#detail-settings").textContent += ` / ${adapter.name || adapter.source?.repo || "LoRA " + adapter.id.slice(0, 8)}: ` +
         adapter.stages.map(stage => `${stage === "ar" ? "composition" : "sound"} ${adapter[stage + "_scale"]}`).join(", ") +
@@ -919,6 +1070,17 @@ async function openDetails(id) {
     notify(error.message);
   }
 }
+$("#download-program").addEventListener("click", () => {
+  const source = detailTrack?.recipe.walzer?.source;
+  if (!source) return;
+  const url = URL.createObjectURL(new Blob([source], { type: "text/plain" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = detailTrack.title + (detailTrack.recipe.walzer.format === "abc" ? ".abc" : ".music.js");
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
 $("#track-details").addEventListener(
   "click",
   () => selected && openDetails(selected.id),
