@@ -447,7 +447,8 @@ class Store:
             raise KeyError("Recording not found.")
         edges, neighbors = [], {identity: set() for identity in tracks}
         for child, track in tracks.items():
-            for field, kind in (("parent_track_id", "variation"), ("performance_source", "performance")):
+            for field, kind in (("parent_track_id", "variation"), ("performance_source", "performance"),
+                                ("walzer_layer_id", "layer")):
                 parent = track["recipe"].get(field)
                 if not isinstance(parent, str) or not re.fullmatch(r"[a-f0-9]{32}", parent):
                     continue
@@ -746,6 +747,9 @@ class Store:
                             continue
                         recipe = json.loads(child["recipe"])
                         changed = False
+                        if recipe.get("walzer_layer_id") == track_id:
+                            recipe["walzer_layer_id"] = ""
+                            changed = True
                         if recipe.get("parent_track_id") == track_id:
                             recipe["parent_track_id"] = ""
                             changed = True
@@ -855,6 +859,7 @@ class Store:
             recipe, audio = json.loads(row["recipe"]), json.loads(row["audio"])
             tracks.append({"id": row["id"], "title": row["title"], "created": row["created"],
                            "favorite": bool(row["favorite"]), "archived": bool(row["archived"]),
+                           "walzer": bool(recipe.get("walzer")),
                            "style": recipe["style"], "tags": genre_tags(recipe["style"]), "notes": row["notes"] or "",
                            "seed": recipe["seed"], "duration": audio["duration"],
                            "mode": recipe.get("mode", "lyrics"), "score_available": bool((recipe.get("symbolic_plan") or {}).get("artifact_id")), "performance_available": bool(recipe.get("performance")),

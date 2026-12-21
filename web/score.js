@@ -77,6 +77,7 @@
   function overview() {
     const host = $("#score-overview"), rows = $("#score-voices");
     rows.replaceChildren(); host.hidden = !tunes.length;
+    $("#walzer-render").hidden = !tunes.length;
     writtenSeconds = 0;
     if (!tunes.length) return;
     try {
@@ -225,6 +226,31 @@
     clearTimeout(finishTimer);
     $("#stop-score").disabled = true;
   }
+  $("#walzer-make").addEventListener("click", async event => {
+    const button = event.currentTarget;
+    const input = source.value;
+    button.disabled = true;
+    stop();
+    $("#score-warning").textContent = "";
+    $("#score-status").textContent = "Rendering the selected voices…";
+    try {
+      const take = await api("/api/v1/operations/walzer.render", "POST", {
+        abc: input, title: $("#title").value.trim() || tunes[0]?.metaText?.title || "Walzer take",
+        sound: $("#walzer-sound").value, voices: [...auditionParts]
+      });
+      await refresh();
+      if (dialog.open && input === source.value) {
+        dialog.close();
+        await selectTrack(take.id, true);
+      }
+      notify("Walzer take saved to your library.");
+    } catch (error) {
+      $("#score-warning").textContent = error.message;
+    } finally {
+      $("#score-status").textContent = "";
+      button.disabled = false;
+    }
+  });
   $("#audition-score").addEventListener("click", async () => {
     stop();
     if (!tunes.length) return;

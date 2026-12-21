@@ -48,7 +48,10 @@ INPUT_FIELDS = (("seed", "Seed"), ("lyrics", "Words"), ("style", "Direction"), (
                 ("cfg_scale", "Guidance"), ("temperature", "Variation"), ("abc", "Written input"),
                 ("score_source", "Saved score"), ("performance_source", "Saved performance"),
                 ("acoustic_source", "Saved synthesis"), ("decoder", "Audio refinement"),
-                ("refinement", "Sampling controls"), ("brief", "Brief"), ("energy", "Energy"), ("texture", "Texture"))
+                ("refinement", "Sampling controls"), ("brief", "Brief"), ("energy", "Energy"), ("texture", "Texture"),
+                ("walzer_source_sha256", "Walzer composition"), ("walzer_intensity", "Walzer intensity"),
+                ("walzer_layer_id", "Walzer part"), ("walzer_mix", "Walzer mix"),
+                ("walzer_sound", "Walzer instrument"), ("walzer_voices", "Walzer voices"))
 
 
 def recipe_changes(before, after):
@@ -951,6 +954,12 @@ KEY_SCHEMA = {"type": "string", "description": "Repeating a key with the same in
 
 def catalog(recipe_schema, riff_version):
     """Describe the surface for /api/capabilities."""
+    from walzer_take import SOUNDS
+    track = {"type": "string", "pattern": "^[a-f0-9]{32}$"}
+    mix_fields = {"base": track, "layer": track,
+                  "balance": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1, "default": 0.35},
+                  "offset": {"type": "number", "minimum": 0, "default": 0,
+                             "description": "Seconds into the base recording when the part starts."}}
     base = "/api/v1/operations"
     post = lambda name, summary, input_schema, output_schema, idempotent: {
         "method": "POST", "path": f"{base}/{name}", "since": 1, "idempotent": idempotent,
@@ -962,6 +971,19 @@ def catalog(recipe_schema, riff_version):
                           "versioning": "Additive changes keep the version. A breaking change is published under a new "
                                         "base path and a higher version while the earlier one keeps working."},
         "operations": {
+            "walzer.render": post("walzer.render", "Render a Riff ABC score as a standalone Walzer recording. "
+                                  "Uses the selected voices or all voices. Requires Node.js and the Riff npm dependencies.",
+                                  _object({"abc": {"type": "string"}, "title": {"type": "string"},
+                                           "sound": {"type": "string", "enum": list(SOUNDS), "default": "keys"},
+                                           "voices": {"type": "array", "items": {"type": "integer", "minimum": 0},
+                                                      "description": "Zero-based ABCJS track positions."}}, ("abc",)),
+                                  {"type": "object", "properties": {"id": track, "pcm_sha256": {"type": "string"},
+                                   "notes": {"type": "integer"}, "frames": {"type": "integer"}, "rate": {"type": "integer"}},
+                                   "required": ["id", "pcm_sha256", "frames", "rate", "notes"]}, False),
+            "walzer.mix": post("walzer.mix", "Blend a Walzer layer with a base recording into a new stereo WAV. "
+                               "Balance is the Walzer fraction. Requires FFmpeg.",
+                               _object(mix_fields, ("base", "layer")),
+                               _object({"id": track, **mix_fields}, ("id", *mix_fields)), False),
             "list": {"method": "GET", "path": base, "since": 1, "idempotent": True,
                      "summary": "Recorded operations, newest first. Query: family, status, parent, since, limit (page size, "
                                 "chosen by the caller; none by default) and cursor (next_cursor from the previous page).",
