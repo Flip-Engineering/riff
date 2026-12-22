@@ -50,7 +50,8 @@ jobs:
               RIFF_HOME="$RUNNER_TEMP/verify-$backend" python3 -c 'import hashlib, sys, setup_engine; asset = sys.argv[2]; setup_engine.prepare_prebuilt(sys.argv[1], asset, hashlib.sha256(open(asset, "rb").read()).hexdigest(), download_models=False, activate=False, probe=False)' "$backend" "dist/$asset"
               echo "Using the staged $asset"
             else
-              bash scripts/build_linux_engine.sh "$backend"
+              jobs="${RIFF_ENGINE_JOBS:-$(python3 scripts/linux_release_jobs.py "$backend")}"
+              RIFF_ENGINE_JOBS="$jobs" bash scripts/build_linux_engine.sh "$backend"
             fi
             (cd dist && sha256sum "$asset" >> SHA256SUMS)
           done
