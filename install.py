@@ -578,6 +578,10 @@ def create_launchers(install_root, target):
     launcher = install_root / "Riff.command"
     launcher.write_text(content)
     launcher.chmod(0o755)
+    # A parallel install has its own launcher. Reserve the user's Applications
+    # shortcut for the default installation, including upgrades in that root.
+    if install_root != default_install_root().resolve():
+        return launcher
     if platform.system() == "Darwin":
         applications = Path.home() / "Applications"
         applications.mkdir(exist_ok=True)
