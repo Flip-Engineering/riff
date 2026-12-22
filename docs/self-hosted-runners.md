@@ -194,14 +194,26 @@ tags remain immutable.
 
 ## Linux-qualified source publication
 
-`release.yml` publishes the portable source archive, installer and checksums;
-it does not publish a desktop runtime or a prebuilt CUDA/Metal engine. Its
-explicit reusable-workflow input selects all five existing Linux checks:
-control, Python 3.9/3.14 application, browser and queued CPU native validation.
-All their assertions and native receipts remain required. Standard `ci.yml`
-push, pull-request and manual runs keep both CPU and Metal lanes by default;
-an unavailable Apple route still fails its diagnostic. Native check names retain
-the runner-label string and backend used by the previous matrix.
+The source release includes the portable archive, installer, Linux x86-64
+CPU and CUDA engine packages, and checksums. The five Linux checks run
+before packaging. They cover control, the application under Python 3.9 and
+3.14, browser behavior and queued CPU native validation.
+
+For each backend, a staged engine for this version takes precedence. Next,
+`scripts/reuse_linux_engines.py` compares the current native build inputs
+with the latest published release. This includes the pinned container
+recipe, compiler options, engine source manifest, patches and build helpers.
+GitHub asset digests and the published checksums must agree. When those inputs
+match, the new package retains every binary byte and file digest. Its
+`engine.json` identifies the first build in `built_for` and records the previous
+version and archive SHA-256 in `reused_from`. The guest installer's archive,
+native fingerprint and file checks run in an isolated workspace.
+
+A changed input or unavailable, incomplete or incompatible package leaves
+the normal compile path in place. To refresh compiler or OS packages supplied
+by Ubuntu's package repository, set the Actions variable
+`RIFF_REBUILD_LINUX_ENGINES` to `1` before tagging and leave the staged engine
+directory empty for that version. Remove the variable after publication.
 
 After root reviews and merges this publication policy, root may create a NEW
 `vX.Y.Z` tag matching VERSION on the reviewed source. The tag's release workflow

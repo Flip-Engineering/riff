@@ -40,9 +40,19 @@ jobs:
       # runner's RIFF_PREBUILT_ENGINES directory) is used once it passes the same
       # checks a guest makes (version, backend, native fingerprint, every file's
       # digest); otherwise the engine is built here.
+      - name: Check the previous release for identical native inputs
+        id: previous
+        if: vars.RIFF_REBUILD_LINUX_ENGINES != '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          reuse="$(mktemp -d "$RUNNER_TEMP/previous.XXXXXXXX")"
+          python3 scripts/reuse_linux_engines.py "$reuse"
+          echo "directory=$reuse" >> "$GITHUB_OUTPUT"
       - name: Build prebuilt Linux engines
         env:
           RIFF_ENGINE_DOCKER_CONTEXT: default
+          PREVIOUS: ${{ steps.previous.outputs.directory }}
         run: |
           set -euo pipefail
           mkdir -p dist
@@ -53,6 +63,9 @@ jobs:
               cp "$staged" "dist/$asset"
               RIFF_HOME="$RUNNER_TEMP/verify-$backend" python3 -c 'import hashlib, sys, setup_engine; asset = sys.argv[2]; setup_engine.prepare_prebuilt(sys.argv[1], asset, hashlib.sha256(open(asset, "rb").read()).hexdigest(), download_models=False, activate=False, probe=False)' "$backend" "dist/$asset"
               echo "Using the staged $asset"
+            elif [ -n "$PREVIOUS" ] && [ -f "$PREVIOUS/$asset" ]; then
+              cp "$PREVIOUS/$asset" "dist/$asset"
+              echo "Using the verified previous build for $asset"
             else
               bash scripts/build_linux_engine.sh "$backend"
             fi
