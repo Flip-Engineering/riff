@@ -531,6 +531,7 @@ lyricsToggle.addEventListener("click", () => {
   } catch {}
 });
 function renderPlayerInfo() {
+  $("#score-open-player").hidden = !(selected?.recipe?.symbolic_plan?.artifact_id || selected?.recipe?.symbolic_plan?.abc || selected?.recipe?.abc);
   const has = !!selected;
   $("#refine-performance").hidden = !selected?.recipe?.performance;
   $("#playing-title").textContent = selected?.title || "Room for a first take";
@@ -897,7 +898,7 @@ function mixSettings() {
   const choice = $("#walzer-choice").value;
   const program = detailTrack.recipe.walzer;
   return {
-    base: program ? choice : detailTrack.id,
+    base: program ? choice : $("#walzer-backing").value || detailTrack.id,
     layer: program ? detailTrack.id : choice,
     balance: $("#walzer-balance").valueAsNumber / 100,
     offset: $("#walzer-offset").valueAsNumber,
@@ -935,14 +936,28 @@ function setupWalzer(track, program) {
       passes.append(button);
     });
   }
-  const choices = state.tracks.filter(t => t.id !== track.id && !t.archived && (program || t.walzer));
+  // Rebalance from the original recordings, keeping the finished mix
+  // available as a backing for another layer. A source can be archived.
+  const mix = track.recipe.walzer_mix;
+  const base = mix && state.tracks.find(t => t.id === track.recipe.parent_track_id);
+  const layer = mix && state.tracks.find(t => t.id === track.recipe.walzer_layer_id && t.walzer);
+  const reopen = base && layer;
+  const backing = $("#walzer-backing");
+  backing.replaceChildren();
+  backing.parentElement.hidden = !reopen;
+  if (reopen) {
+    backing.append(new Option(base.title, base.id), new Option("This mix · " + track.title, track.id));
+  }
+  const choices = state.tracks.filter(t => t.id !== track.id &&
+    ((!t.archived && (program || t.walzer)) || (reopen && t.id === layer.id)));
   if (program) choices.sort((a, b) => Number(a.walzer) - Number(b.walzer));
   $("#walzer-mix").hidden = !choices.length;
   $("#walzer-mix").open = false;
-  $("#walzer-choice-label").textContent = program ? "Layer over" : "Add Walzer part";
+  $("#walzer-choice-label").textContent = program ? "Layer over" : reopen ? "Walzer part" : "Add Walzer part";
   $("#walzer-choice").replaceChildren(...choices.map(t => new Option(t.title, t.id)));
-  $("#walzer-offset").value = 0;
-  $("#walzer-balance").value = 35;
+  if (reopen) $("#walzer-choice").value = layer.id;
+  $("#walzer-offset").value = reopen ? mix.offset : 0;
+  $("#walzer-balance").value = reopen ? mix.balance * 100 : 35;
   setBalance();
 }
 
@@ -958,6 +973,7 @@ function validMix() {
 $("#walzer-balance").addEventListener("input", setBalance);
 $("#walzer-offset").addEventListener("input", stopMix);
 $("#walzer-choice").addEventListener("change", stopMix);
+$("#walzer-backing").addEventListener("change", stopMix);
 $("#track-dialog").addEventListener("close", stopMix);
 $("#walzer-mix").addEventListener("toggle", event => {
   if (!event.target.open) stopMix();

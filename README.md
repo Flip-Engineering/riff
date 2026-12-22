@@ -96,8 +96,9 @@ a different voice, or use the score to guide a new YuE2 performance.
 
 Open **Recording notes → Layer recordings** on either take. Choose the other
 recording, set the entrance in seconds and move the balance while you listen.
-**Save new mix** writes one stereo WAV with both performances. Open **Origin &
-variations** to return to either source. You can layer another part over the mix.
+**Save new mix** writes one stereo WAV with both performances. Reopen **Layer
+recordings** on the mix to adjust the original pair, or choose **This mix** as
+the backing for another part. Each save keeps the earlier recording.
 
 For a programmable composition, use Node.js 22.12 or newer and run this in a
 source checkout. FFmpeg is needed for mixing. The score renderer runs offline
