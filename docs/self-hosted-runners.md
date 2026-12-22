@@ -47,6 +47,25 @@ The workflows verify host packages rather than installing them with `apt` or
 Homebrew. Apple jobs require provisioned FFmpeg/ffprobe where their existing
 checks use them; toolchain setup actions and pinned build tools remain intact.
 
+## Linux engine build capacity
+
+When a release needs a new container build, the workflow samples the runner
+again for each backend. An explicit `RIFF_ENGINE_JOBS` on the runner still
+takes precedence. The workflow passes the same job count to Docker and CMake.
+
+`scripts/linux_release_jobs.py` takes the median of three one-second samples
+of idle CPU time across the runner's allowed processors. It uses up to half
+that capacity, subject to inherited cgroup v2 CPU quotas. Linux load averages
+include waiting processes and can stay high after a previous job finishes.
+
+The estimate also leaves half of available memory for other work. It uses
+the smaller of host `MemAvailable` and the remaining space below any cgroup
+v2 memory ceiling or high watermark. Allow 2 GiB per CPU build worker and
+4 GiB per CUDA worker for scheduling. These estimates include room for
+compiler and packaging overhead. They impose no new container memory limits.
+A saturated runner or missing measurements retain the single-worker build.
+The job log reports the measured capacity and selected parallelism.
+
 ## Native build custody
 
 Every Linux native engine build in `ci.yml` and
