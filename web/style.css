@@ -1764,7 +1764,7 @@ dialog textarea {
   gap: 12px;
   margin: 16px 0;
 }
-.walzer-controls label:first-child { grid-column: 1 / -1; }
+.walzer-controls label:has(select) { grid-column: 1 / -1; }
 .walzer-controls input { width: 100%; }
 .walzer-passes, .walzer-voice:not([hidden]) {
   display: flex;

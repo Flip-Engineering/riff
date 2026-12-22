@@ -58,6 +58,26 @@ try {
     const mix = await (await saved).json();
     assert.deepEqual(mix, {id: mix.id, base, layer: layer.id, balance: 0.47, offset: 0.3});
     await page.waitForFunction(id => selected.id === id && !mixPreview && !audio.paused, mix.id);
+    await page.locator("#track-details").click();
+    await page.locator("#walzer-mix summary").click();
+    assert.equal(await page.locator("#walzer-backing").inputValue(), base);
+    assert.equal(await page.locator("#walzer-choice").inputValue(), layer.id);
+    assert.equal(await page.locator("#walzer-offset").inputValue(), "0.3");
+    assert.equal(await page.locator("#walzer-balance").inputValue(), "47");
+    assert(await page.locator("#track-dialog").evaluate(n => n.scrollWidth <= n.clientWidth + 1));
+    await page.locator("#walzer-balance").fill("29");
+    const revised = page.waitForResponse(r => r.url().endsWith("/api/v1/operations/walzer.mix"));
+    await page.locator("#walzer-save").click();
+    const remix = await (await revised).json();
+    assert.notEqual(remix.id, mix.id);
+    assert.deepEqual(remix, {id: remix.id, base, layer: layer.id, balance: 0.29, offset: 0.3});
+    await page.waitForFunction(id => selected.id === id, remix.id);
+    await page.locator("#track-details").click();
+    await page.locator("#walzer-mix summary").click();
+    await page.locator("#walzer-backing").selectOption(remix.id);
+    const stacked = page.waitForResponse(r => r.url().endsWith("/api/v1/operations/walzer.mix"));
+    await page.locator("#walzer-save").click();
+    assert.equal((await (await stacked).json()).base, remix.id);
     assert.deepEqual(errors, []);
     await page.close();
   }
