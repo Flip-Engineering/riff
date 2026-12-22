@@ -125,6 +125,10 @@ jobs:
           for package in ffmpeg build-essential pkg-config nasm zlib1g-dev python3-venv libncurses-dev libssl-dev; do
             test "$(dpkg-query -W -f='${db:Status-Status}' "$package" 2>/dev/null || true)" = installed
           done
+      - name: Check an installed offline score render
+        run: |
+          python scripts/package_release.py --with-walzer
+          python scripts/check_install.py --with-walzer dist/riff-v$(cat VERSION).tar.gz
       - run: npx playwright install chromium
       - run: npm run test:all-browser
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

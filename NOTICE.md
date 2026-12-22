@@ -12,10 +12,12 @@ retain their own licenses.
   files. Patches in this repository identify changes for Riff and retain the Apache 2.0
   terms; the full license is included in `patches/LICENSE`.
 - **[walzerjs 0.2.0](https://github.com/DominikScholz/walzer)**, Dominik
-  Scholz: MIT. Optional npm dependency for the composition engine and its
-  WebAssembly synthesizer. The package includes its license.
+  Scholz: MIT. The source release includes the WebAssembly synthesizer and its
+  JavaScript runtime with LICENSE and THIRD_PARTY_NOTICES.txt in
+  `node_modules/walzerjs/`.
 - **abcjs 6.7.0**, Paul Rosen and contributors: MIT. The unmodified browser bundle
-  and its license are in `web/vendor/`.
+  and its license are in `web/vendor/`. The source release includes the score
+  reader and LICENSE.md in `node_modules/abcjs/`.
 - **Qwen3-0.6B-MLX-4bit**, optional writer: Apache 2.0. The pinned model and its
   license are downloaded only by the optional writer setup.
 - **MLX / MLX LM**, optional writer runtime: MIT. Versions are pinned in

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Exercise a release install, real HTTP startup, and fallback without model downloads."""
+import argparse
 import hashlib
 import json
 import os
@@ -18,7 +19,29 @@ sys.path.insert(0, str(ROOT))
 import install
 
 
-def check(archive):
+def check_score(port, target):
+    """The unpacked Studio must render without a checkout or an npm install."""
+    modules = target / "node_modules"
+    if (modules / "playwright").exists():
+        raise RuntimeError("The release contains development dependencies.")
+    for notice in ("abcjs/LICENSE.md", "walzerjs/LICENSE", "walzerjs/THIRD_PARTY_NOTICES.txt"):
+        if not (modules / notice).is_file():
+            raise RuntimeError(f"Missing runtime notice: {notice}")
+    score = {"abc": "X:1\nL:1/4\nK:C\nCDEF|", "sound": "pluck"}
+    endpoint = f"http://127.0.0.1:{port}/api/v1/operations/walzer.render"
+    request = urllib.request.Request(endpoint, json.dumps(score).encode(),
+                                     headers={"X-Riff-Request": "1", "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(request) as response:
+            take = json.load(response)
+    except urllib.error.HTTPError as error:
+        raise RuntimeError(f"Walzer render failed: {error.read().decode(errors='replace')}") from error
+    if take["notes"] != 4 or take["rate"] != 48000 or not take["frames"]:
+        raise RuntimeError("The installed Studio did not render the score.")
+    print("PASS bundled Walzer score rendered in the installed Studio")
+
+
+def check(archive, with_walzer=False):
     archive = Path(archive).resolve()
     version = (ROOT / "VERSION").read_text().strip()
     release = {"version": version, "name": archive.name, "sha256": hashlib.sha256(archive.read_bytes()).hexdigest()}
@@ -53,8 +76,15 @@ def check(archive):
                 assert json.loads((root / "current.json").read_text())["version"] == version
                 assert sentinel.read_text() == "existing library"
                 print("PASS verified archive, installed HTTP startup, fallback, persistent workspace")
+                if with_walzer:
+                    check_score(port, target)
             finally:
                 child.terminate(); child.wait()
 
 
-if __name__ == "__main__": check(sys.argv[1])
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("archive")
+    parser.add_argument("--with-walzer", action="store_true", help="Render from the bundled score runtime")
+    args = parser.parse_args()
+    check(args.archive, with_walzer=args.with_walzer)
