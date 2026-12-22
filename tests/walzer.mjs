@@ -24,6 +24,23 @@ try {
     const layer = await (await render).json();
     assert.equal(layer.notes, 3);
     await page.waitForFunction(id => selected.id === id && !audio.paused, layer.id);
+    // Reopen the library take in a fresh editor. A replay must use the
+    // original instrument and selected part even with an identical ABC draft.
+    await page.reload();
+    await page.waitForFunction(id => selected?.id === id, layer.id);
+    await page.locator("#score-open-player").click();
+    assert.equal(await page.locator("#score-source").inputValue(), abc);
+    assert.equal(await page.locator("#walzer-sound").inputValue(), "pluck");
+    const selection = () => page.locator("#score-voices button").evaluateAll(
+      buttons => buttons.map(button => button.getAttribute("aria-pressed")));
+    assert.deepEqual(await selection(), ["false", "true"]);
+    await page.locator("#score-voices button").first().click();
+    await page.locator("#walzer-sound").selectOption("keys");
+    await page.keyboard.press("Escape");
+    await page.locator("#score-open-player").click();
+    assert.equal(await page.locator("#walzer-sound").inputValue(), "pluck");
+    assert.deepEqual(await selection(), ["false", "true"]);
+    await page.keyboard.press("Escape");
     await page.locator("#track-details").click();
     await page.locator("#detail-walzer summary").click();
     assert.equal(await page.locator("#walzer-source").textContent(), abc);

@@ -63,6 +63,10 @@
       token_count: plan?.token_count, display_error: !!plan?.display_error };
     const attached = scoreFields().score_source;
     restore({ score_source: candidate.artifact_id === attached ? attached : "", abc: text, abc_draft: text, cot });
+    // A second take can share the same notation, so restoring the draft
+    // alone need not trigger a redraw. Load this take's performance too.
+    $("#walzer-sound").value = item.recipe?.walzer_sound || "keys";
+    if (dialog.open) overview(item.recipe?.walzer_voices ?? null);
     $("#score-status").textContent = `Score from ${item.title}`;
     updateUseScore();
   }
@@ -74,7 +78,7 @@
     $("#score-status").textContent = attachedStatus();
   });
 
-  function overview() {
+  function overview(savedVoices) {
     const host = $("#score-overview"), rows = $("#score-voices");
     rows.replaceChildren(); host.hidden = !tunes.length;
     $("#walzer-render").hidden = !tunes.length;
@@ -89,7 +93,10 @@
       writtenSeconds = end * 240 / sequence.tempo;
       $("#score-fit-duration").disabled = !!formRecipe().performance_source;
       const signature = parts.map((part) => part.index).join(",");
-      if (signature !== partSignature) { auditionParts = new Set(parts.map((part) => part.index)); partSignature = signature; }
+      if (signature !== partSignature || savedVoices !== undefined) {
+        auditionParts = new Set(parts.map(part => part.index).filter(index => !savedVoices || savedVoices.includes(index)));
+        partSignature = signature;
+      }
       const durations = `${formatDuration(writtenSeconds)} written · ${parts.length} ${parts.length === 1 ? "voice" : "voices"}`;
       $("#score-dimensions").textContent = durations;
       for (const [position, part] of parts.entries()) {
@@ -345,7 +352,6 @@
         pendingPlan = null;
       } else if (job && ["failed", "cancelled", "interrupted"].includes(job.status)) { $("#score-status").textContent = job.error || "Composition stopped"; pendingPlan = null; }
     }
-    $("#score-open-player").hidden = !(selected?.recipe?.symbolic_plan?.artifact_id || selected?.recipe?.symbolic_plan?.abc || selected?.recipe?.abc);
     syncDraft();
   }
   window.RiffScore = { update, open, syncDraft,

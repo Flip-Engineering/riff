@@ -531,6 +531,7 @@ lyricsToggle.addEventListener("click", () => {
   } catch {}
 });
 function renderPlayerInfo() {
+  $("#score-open-player").hidden = !(selected?.recipe?.symbolic_plan?.artifact_id || selected?.recipe?.symbolic_plan?.abc || selected?.recipe?.abc);
   const has = !!selected;
   $("#refine-performance").hidden = !selected?.recipe?.performance;
   $("#playing-title").textContent = selected?.title || "Room for a first take";
