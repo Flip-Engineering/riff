@@ -221,12 +221,13 @@ try {
 
   // Read-only UI states use explicit response fixtures while the real HTTP and
   // importer behavior above remain exercised without route replacements.
-  await page.route("**/api/loras", async route => {
-    const response = await route.fetch(), value = await response.json();
-    value.enabled = false;
-    value.loras.push({ id: "f".repeat(64), name: "Unavailable adapter", stages: [], files: [], tags: [], error: "Fixture manifest is corrupt" });
-    await route.fulfill({ response, json: value });
-  });
+  // Both the library and its installed tab refresh this list. Prepare one
+  // real snapshot before interception so a second response cannot outlive
+  // the fixture while its route.fetch() is still pending.
+  const disabled = await localAPI("/api/loras");
+  disabled.enabled = false;
+  disabled.loras.push({ id: "f".repeat(64), name: "Unavailable adapter", stages: [], files: [], tags: [], error: "Fixture manifest is corrupt" });
+  await page.route("**/api/loras", route => route.fulfill({ json: disabled }));
   await openLibrary();
   await page.locator("#lora-installed-tab").click();
   await page.getByText("Fixture manifest is corrupt", { exact: true }).waitFor();
