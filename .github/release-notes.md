@@ -1,3 +1,5 @@
-Riff 0.6.37 adds Walzer to Studio. Play a written score, select individual voices and hear them alongside a YuE2 recording. Adjust the entrance and balance, then save the mix as a new stereo WAV. Both original recordings and the score stay in your library.
+Riff 0.6.38 includes the Walzer score player in the release archive. With Node.js 22.12 or later installed, you can play a written score offline without a separate npm install. Mixing recordings requires FFmpeg.
 
-Agents can render scores and mix takes through the same Studio operations. For local compositions, run `python3 walzer_take.py examples/river.music.js`. Walzer uses Node.js 22.12 or later and the dependencies installed by `npm ci`. Mixing requires FFmpeg.
+Reopen a Walzer take in Studio to hear its saved voices and instrument. Reopen a mix to change the balance or entrance from the two original recordings, or use the mix itself as backing for another part. Each revision stays in the library alongside the earlier takes.
+
+On Python 3.12, Riff now scans the waveform faster when saving long recordings. Installing Riff in a custom folder leaves the default desktop shortcut in place.
