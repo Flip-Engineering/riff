@@ -175,6 +175,31 @@ class InstallerTests(unittest.TestCase):
             self.assertEqual(json.loads((root / "current.json").read_text())["version"], "0.1.0")
             self.assertEqual((library / "song").read_text(), "keep")
 
+    def test_custom_root_keeps_its_launcher_local_and_preserves_the_users_shortcut(self):
+        for system in ("Linux", "Darwin"):
+            with self.subTest(system=system), tempfile.TemporaryDirectory() as directory, \
+                    patch.dict(os.environ, HOME=directory, XDG_DATA_HOME=directory), \
+                    patch("install.platform.system", return_value=system):
+                home = Path(directory)
+                target = home / "release"
+                target.mkdir()
+                (target / "launcher.py").write_text("print('Ready')\n")
+                primary = install.default_install_root()
+                primary.mkdir(parents=True)
+                installed = install.create_launchers(primary, target)
+                shortcut = home / ("applications/riff.desktop" if system == "Linux" else "Applications/Riff.command")
+                saved = shortcut.read_bytes()
+                self.assertIn(str(primary.resolve()).encode(), saved)
+
+                other = home / "alternate build"
+                other.mkdir()
+                local = install.create_launchers(other, target)
+                self.assertEqual(local, other.resolve() / "Riff.command")
+                self.assertIn(str(other.resolve()), local.read_text())
+                self.assertTrue(os.access(local, os.X_OK))
+                self.assertTrue(installed.is_file())
+                self.assertEqual(shortcut.read_bytes(), saved)
+
     def test_activation_preserves_previous_version_and_rejects_external_directory(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory); (root / "current.json").write_text('{"version":"0.1.0"}')

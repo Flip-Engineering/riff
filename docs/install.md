@@ -47,8 +47,9 @@ as WSL2 may be used, but WSL2 has not been included in hardware validation.
 Download `install.py` from the [latest release](https://github.com/Flip-Engineering/riff/releases/latest)
 and run `python3 install.py`. It installs versioned app files, creates a launcher,
 and opens the browser studio. Model setup is a separate visible action in Studio
-settings. For a terminal-only install use `--no-open`; `--root PATH` chooses the
-installation directory.
+settings. Use `--no-open` to install without launching Studio. For a separate
+installation use `--root PATH`. Launch it with `PATH/Riff.command`. The default
+installation retains the desktop shortcut.
 
 On macOS the default location is `~/Library/Application Support/Riff`; a
 `Riff.command` launcher is added to `~/Applications`. Linux uses
