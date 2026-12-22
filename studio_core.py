@@ -225,6 +225,14 @@ def validate_lora_provenance(value):
     return copy.deepcopy(value)
 
 
+try:
+    # Available in the standard library through Python 3.12. Newer runtimes
+    # can supply the same accelerator or use the portable scan below.
+    from audioop import max as pcm_peak
+except ImportError:
+    pcm_peak = None
+
+
 def analyze_audio(path):
     with wave.open(str(path), "rb") as audio:
         frames, channels, width, rate = audio.getnframes(), audio.getnchannels(), audio.getsampwidth(), audio.getframerate()
@@ -238,6 +246,8 @@ def analyze_audio(path):
             raw = audio.readframes(end - begin)
             if width == 1:
                 peak = max((abs(value - 128) for value in raw), default=0)
+            elif pcm_peak is not None and 2 <= width <= 4:
+                peak = pcm_peak(raw, width)
             elif width in (2, 4):
                 values = array.array("h" if width == 2 else "i", raw)
                 if sys.byteorder != "little":

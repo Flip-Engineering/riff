@@ -14,6 +14,7 @@ import unittest
 import wave
 from unittest.mock import patch
 
+import studio_core
 from studio import StudioServer, byte_range, studio_identity
 from studio_core import CONTEXT, Generator, Store, lyrics_record, observe_generation, validate_recipe
 from admission_fixture import FixtureAdmission
@@ -66,6 +67,27 @@ class RecipeTests(unittest.TestCase):
         phrases = validate_recipe({"mode": "surprise", "idea_engine": "phrases", "seed": "123"})
         self.assertTrue(phrases["lyrics"])
         self.assertNotIn("[Verse]", phrases["lyrics"])
+
+
+class WaveformTests(unittest.TestCase):
+    def test_waveform_preserves_extrema_across_widths_channels_and_uneven_bins(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "take.wav"
+            for width in (1, 2, 3, 4):
+                zero = 128 if width == 1 else 0
+                full = 1 << (8 * width - 1)
+                frames = [(0, -full)] + [(0, 0)] * 158 + [(full // 2, 0), (0, -full // 4)]
+                samples = b"".join((sample + zero).to_bytes(width, "little", signed=width > 1)
+                                   for pair in frames for sample in pair)
+                with wave.open(str(path), "wb") as stream:
+                    stream.setparams((2, width, 48000, 0, "NONE", "not compressed"))
+                    stream.writeframes(samples)
+                for native in (studio_core.pcm_peak, None):
+                    with self.subTest(width=width, native=bool(native)), patch.object(studio_core, "pcm_peak", native):
+                        info = studio_core.analyze_audio(path)
+                        self.assertEqual(info["duration"], 161 / 48000)
+                        self.assertEqual(info["channels"], 2)
+                        self.assertEqual(info["waveform"], [1.0] + [0.0] * 158 + [0.5])
 
 
 class ProgressTests(unittest.TestCase):
