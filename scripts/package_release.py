@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Build a curated, reproducible application archive without workspace data."""
+import argparse
 import gzip
 import hashlib
 import json
@@ -9,6 +10,7 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import tempfile
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -38,7 +40,27 @@ def public_files():
     return sorted(set(files))
 
 
-def build():
+def score_runtime(stage):
+    """Only the locked score packages from a clean install, including their notices."""
+    for name in ("package.json", "package-lock.json"):
+        shutil.copyfile(ROOT / name, stage / name)
+    subprocess.run(["npm", "ci", "--omit=dev", "--ignore-scripts", "--no-audit", "--no-fund",
+                    "--engine-strict", "--no-bin-links"], cwd=stage, check=True)
+    modules = stage / "node_modules"
+    files = []
+    for package in ("abcjs", "walzerjs"):
+        folder = modules / package
+        if folder.is_symlink() or not (folder / "package.json").is_file():
+            raise ValueError(f"Missing score runtime package: {package}")
+        for path in sorted(folder.rglob("*")):
+            if path.is_symlink() or not (path.is_file() or path.is_dir()):
+                raise ValueError(f"Unexpected score runtime entry: {path.relative_to(stage)}")
+            if path.is_file():
+                files.append((path, path.relative_to(stage).as_posix()))
+    return files
+
+
+def build(with_walzer=False):
     version = (ROOT / "VERSION").read_text().strip(); version_tuple(version)
     if json.loads((ROOT / "package.json").read_text())["version"] != version:
         raise ValueError("VERSION and package.json disagree")
@@ -50,12 +72,11 @@ def build():
     epoch = int(os.environ.get("SOURCE_DATE_EPOCH") or subprocess.check_output(["git", "log", "-1", "--format=%ct"], cwd=ROOT))
     destination = ROOT / "dist"; destination.mkdir(exist_ok=True)
     archive = destination / f"riff-v{version}.tar.gz"
-    with archive.open("wb") as raw, gzip.GzipFile(fileobj=raw, mode="wb", filename="", mtime=epoch) as compressed, tarfile.open(fileobj=compressed, mode="w") as tar:
-        for path in files:
-            item = tar.gettarinfo(str(path), arcname=path.relative_to(ROOT).as_posix())
-            item.mtime, item.uid, item.gid, item.uname, item.gname = epoch, 0, 0, "", ""
-            item.mode = 0o755 if os.access(path, os.X_OK) else 0o644
-            with path.open("rb") as stream: tar.addfile(item, stream)
+    entries = [(path, path.relative_to(ROOT).as_posix()) for path in files]
+    with tempfile.TemporaryDirectory(prefix="riff-runtime-") as stage:
+        if with_walzer:
+            entries.extend(score_runtime(Path(stage)))
+        write_archive(archive, entries, epoch)
     installer = destination / "install.py"; shutil.copyfile(ROOT / "install.py", installer)
     lines = [hashlib.sha256(path.read_bytes()).hexdigest() + "  " + path.name for path in (archive, installer)]
     (destination / "SHA256SUMS").write_text("\n".join(lines) + "\n")
@@ -63,4 +84,16 @@ def build():
     return archive
 
 
-if __name__ == "__main__": build()
+def write_archive(archive, entries, epoch):
+    with archive.open("wb") as raw, gzip.GzipFile(fileobj=raw, mode="wb", filename="", mtime=epoch) as compressed, tarfile.open(fileobj=compressed, mode="w") as tar:
+        for path, name in entries:
+            item = tar.gettarinfo(str(path), arcname=name)
+            item.mtime, item.uid, item.gid, item.uname, item.gname = epoch, 0, 0, "", ""
+            item.mode = 0o755 if os.access(path, os.X_OK) else 0o644
+            with path.open("rb") as stream: tar.addfile(item, stream)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--with-walzer", action="store_true", help="Bundle the locked JavaScript score runtime")
+    build(with_walzer=parser.parse_args().with_walzer)

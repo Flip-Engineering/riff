@@ -55,6 +55,12 @@ On macOS the default location is `~/Library/Application Support/Riff`; a
 `${XDG_DATA_HOME:-~/.local/share}/riff` and creates a desktop entry. The studio
 binds to `127.0.0.1`; it is a personal application, not a public inference server.
 
+To play written scores with Walzer, install Node.js 22.12 or newer. The
+published source archive includes the synthesizer and the ABC reader. They run
+offline. FFmpeg provides stereo mixing. For a Git checkout or an older release
+with `walzer.mjs` and no `node_modules`, run `npm ci --omit=dev --ignore-scripts`
+in that release directory.
+
 ### Your other devices
 
 Connect Tailscale on the studio host and your other devices. From the Riff source
